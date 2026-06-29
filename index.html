@@ -1,0 +1,833 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>視界猜謎 — 眼疾線索遊戲</title>
+<style>
+  :root{
+    --ink:#23303a; --paper:#f3ede0; --card:#fbf7ee;
+    --teal:#3a7d7a; --teal-deep:#27575a; --terra:#c66b46;
+    --gold:#d9a441; --soft:#e7dccb; --line:#cdbfa6;
+    --good:#4a8c5a; --shadow:rgba(40,30,15,.16);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--paper); color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 80px}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:20px;
+    padding-bottom:18px;border-bottom:2px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .eyemark{width:54px;height:54px;flex:0 0 auto}
+  .brand h1{font-size:26px;font-weight:900;letter-spacing:1px;line-height:1.1}
+  .brand p{font-size:13px;color:var(--teal-deep);margin-top:2px;letter-spacing:.5px}
+  .score-badge{
+    background:var(--teal-deep);color:#fff;border-radius:16px;
+    padding:10px 22px;text-align:center;box-shadow:0 4px 0 var(--teal);
+  }
+  .score-badge .n{font-size:32px;font-weight:900;line-height:1}
+  .score-badge .l{font-size:12px;letter-spacing:3px;opacity:.85}
+
+  .tabs{display:flex;gap:8px;margin-bottom:22px}
+  .tab{
+    flex:1;padding:13px;border:none;border-radius:12px 12px 0 0;
+    background:var(--soft);color:var(--teal-deep);font-size:16px;
+    font-weight:700;cursor:pointer;font-family:inherit;
+    border-bottom:3px solid transparent;transition:.15s;
+  }
+  .tab.active{background:var(--card);border-bottom-color:var(--terra);color:var(--terra)}
+  .tab:hover{background:var(--card)}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .theme-block{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px 20px;box-shadow:0 3px 10px var(--shadow);
+  }
+  .theme-head h3{font-size:17px;color:var(--teal-deep)}
+  .theme-head p{font-size:13px;color:#6b6253;margin-top:4px;line-height:1.6}
+  .theme-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+  .theme-card{
+    border:none;border-radius:14px;padding:16px 22px;cursor:pointer;
+    font-family:inherit;background:var(--teal-deep);color:#fff;
+    display:flex;align-items:center;gap:12px;transition:.14s;
+    box-shadow:0 4px 0 var(--teal);
+  }
+  .theme-card:hover{transform:translateY(-2px)}
+  .theme-card:active{transform:translateY(2px);box-shadow:0 1px 0 var(--teal)}
+  .theme-card .ico{font-size:30px;line-height:1}
+  .theme-card .tx{text-align:left}
+  .theme-card .tx b{font-size:17px;font-weight:800;letter-spacing:1px}
+  .theme-card .tx span{display:block;font-size:12px;opacity:.8;margin-top:2px}
+
+  .or-divider{display:flex;align-items:center;gap:14px;margin:22px 0 18px;color:#8a8270}
+  .or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .or-divider span{font-size:13px;letter-spacing:1px}
+
+  .dz-select{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;margin-bottom:14px;box-shadow:0 3px 10px var(--shadow);
+  }
+  .dz-select-head{font-size:15px;color:var(--teal-deep);font-weight:700;margin-bottom:10px}
+  .dz-chips{display:flex;gap:9px;flex-wrap:wrap}
+  .dz-chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:22px;
+    padding:8px 16px;font-size:14px;cursor:pointer;font-family:inherit;
+    color:#8a8270;display:flex;align-items:center;gap:7px;transition:.12s;user-select:none;
+  }
+  .dz-chip .box{
+    width:18px;height:18px;border-radius:5px;border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;
+  }
+  .dz-chip.on{border-color:var(--teal-deep);color:var(--teal-deep);background:#eef4f3;font-weight:700}
+  .dz-chip.on .box{background:var(--teal-deep);border-color:var(--teal-deep)}
+
+  .uploader{
+    border:2px dashed var(--line);border-radius:16px;background:var(--card);
+    padding:34px 20px;text-align:center;cursor:pointer;transition:.15s;
+  }
+  .uploader:hover,.uploader.drag{border-color:var(--terra);background:#fff}
+  .uploader .big{font-size:40px;margin-bottom:8px}
+  .uploader h3{font-size:18px;margin-bottom:4px}
+  .uploader p{font-size:13px;color:#6b6253}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:22px}
+  .thumb{
+    background:var(--card);border-radius:12px;overflow:hidden;
+    box-shadow:0 3px 8px var(--shadow);position:relative;
+  }
+  .thumb img{width:100%;height:110px;object-fit:cover;display:block}
+  .thumb .meta{padding:8px 10px}
+  .thumb input{
+    width:100%;border:1px solid var(--line);border-radius:7px;
+    padding:6px 8px;font-size:14px;font-family:inherit;background:#fff;
+  }
+  .thumb .del{
+    position:absolute;top:6px;right:6px;width:26px;height:26px;border:none;
+    border-radius:50%;background:rgba(40,30,15,.7);color:#fff;cursor:pointer;
+    font-size:15px;line-height:1;
+  }
+  .thumb .del:hover{background:var(--terra)}
+
+  .hint{font-size:13px;color:#6b6253;margin:14px 2px;line-height:1.7}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:13px;color:#6b6253;margin-bottom:5px}
+  .field input{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;
+    font-size:16px;font-family:inherit;background:#fff;max-width:240px;
+  }
+
+  .empty{text-align:center;padding:70px 20px;color:#8a8270}
+  .empty .big{font-size:54px;margin-bottom:12px}
+
+  .start-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+
+  /* ====== 播放舞台（一般 + 全螢幕共用） ====== */
+  .stage{
+    background:#10161b;border-radius:18px;overflow:hidden;
+    box-shadow:0 8px 24px var(--shadow);color:#fff;
+    display:flex;flex-direction:column;
+  }
+  .stage-top{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;background:#161e25;gap:14px;flex-wrap:wrap;
+  }
+  .stage-top .qnum{font-size:18px;font-weight:900;color:var(--gold);letter-spacing:1px}
+  .stage-top .sc{font-size:16px;font-weight:800;background:var(--teal-deep);padding:6px 16px;border-radius:14px}
+  .fs-btn{
+    border:none;background:#2a3640;color:#fff;border-radius:10px;
+    padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .fs-btn:hover{background:var(--teal)}
+
+  .canvas-box{
+    position:relative;flex:1;min-height:300px;background:#000;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .canvas-box img{
+    max-width:100%;max-height:100%;width:100%;height:100%;
+    object-fit:contain;transition:filter .5s ease;
+  }
+  .vignette{position:absolute;inset:0;pointer-events:none;transition:opacity .5s}
+
+  /* 難度條 */
+  .diff-info{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:4;
+    background:rgba(16,22,27,.82);padding:8px 18px;border-radius:30px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .diff-dots{display:flex;gap:6px}
+  .diff-dots span{width:11px;height:11px;border-radius:50%;background:#3a4750}
+  .diff-dots span.on{background:var(--gold)}
+  .diff-label{font-size:13px;color:#e7dccb;letter-spacing:.5px}
+
+  .disease-tag{
+    position:absolute;bottom:14px;left:18px;z-index:4;
+    background:rgba(16,22,27,.8);padding:7px 16px;border-radius:24px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .disease-tag .dot{width:10px;height:10px;border-radius:50%;background:var(--gold)}
+  .disease-tag b{font-size:15px}
+  .disease-tag span{font-size:12px;opacity:.7}
+
+  /* 公佈答案的覆蓋 */
+  .answer-overlay{
+    position:absolute;inset:0;z-index:6;display:none;
+    flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(8,10,12,.78);backdrop-filter:blur(2px);
+  }
+  .answer-overlay.show{display:flex;animation:fade .25s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .answer-overlay img{
+    max-width:70%;max-height:62%;border-radius:14px;object-fit:contain;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);
+  }
+  .answer-overlay .nm{
+    margin-top:18px;font-size:38px;font-weight:900;color:var(--gold);letter-spacing:2px;
+  }
+  .answer-overlay .sub{margin-top:4px;font-size:15px;color:#cdbfa6}
+
+  /* 控制列 */
+  .controls{
+    display:flex;gap:9px;padding:12px 16px;background:#161e25;
+    flex-wrap:wrap;align-items:stretch;
+  }
+  .ctrl{
+    border:none;border-radius:11px;padding:11px 14px;font-size:15px;
+    font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.5px;
+    transition:.12s;flex:1;min-width:104px;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .ctrl:active{transform:translateY(2px)}
+  .ctrl.hint-btn{background:var(--gold);color:#3a2c12}
+  .ctrl.hint-btn:disabled{opacity:.4;cursor:default}
+  .ctrl.answer-btn{background:var(--terra)}
+  .ctrl.correct-btn{background:var(--good)}
+  .ctrl.next-btn{background:var(--teal)}
+  .ctrl.small{flex:0 0 auto;min-width:auto;background:#2a3640;font-size:14px;padding:11px 14px}
+
+  /* 加分提示 */
+  .award{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(16,22,27,.45);z-index:120;
+  }
+  .award.show{display:flex;animation:fade .2s}
+  .award-card{
+    background:var(--card);border-radius:22px;padding:34px 44px;text-align:center;
+    box-shadow:0 14px 40px rgba(0,0,0,.3);animation:pop .35s cubic-bezier(.3,1.4,.5,1);
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .award-card .big{font-size:64px}
+  .award-card h2{font-size:30px;color:var(--good);margin:6px 0}
+  .award-card p{color:#6b6253;font-size:15px}
+
+  /* 全螢幕模式 */
+  .stage:fullscreen{border-radius:0;height:100vh}
+  .stage:fullscreen .canvas-box{min-height:0}
+  .stage:fullscreen .diff-info{top:24px;padding:10px 24px}
+  .stage:fullscreen .answer-overlay .nm{font-size:48px}
+  .stage:fullscreen .controls{padding:14px 22px;gap:11px}
+  .stage:fullscreen .ctrl{padding:14px 18px;font-size:17px}
+  .stage:fullscreen .stage-top{padding:16px 28px}
+  .stage:fullscreen .stage-top .qnum{font-size:22px}
+
+  /* 手機響應式 */
+  @media(max-width:640px){
+    .wrap{padding:16px 14px 60px}
+    .brand h1{font-size:22px}
+    .brand p{font-size:12px}
+    .eyemark{width:44px;height:44px}
+    .score-badge{padding:8px 16px}
+    .score-badge .n{font-size:26px}
+    .stage-top{padding:11px 14px}
+    .stage-top .qnum{font-size:15px}
+    .fs-btn{padding:7px 11px;font-size:13px}
+    .canvas-box{min-height:230px}
+    .diff-info{top:10px;padding:6px 12px;gap:8px}
+    .diff-label{font-size:11px}
+    .diff-dots span{width:8px;height:8px}
+    .disease-tag{bottom:10px;left:10px;padding:5px 11px}
+    .disease-tag b{font-size:13px}
+    .disease-tag span{display:none}
+    .controls{padding:10px 12px;gap:7px}
+    /* 主要四顆排成 2×2，避免太擠 */
+    .ctrl{min-width:calc(50% - 4px);font-size:14px;padding:12px 8px}
+    .ctrl.small{min-width:calc(50% - 4px);flex:1}
+    .answer-overlay img{max-width:84%;max-height:55%}
+    .answer-overlay .nm{font-size:28px}
+  }
+
+  /* ===== 衛教頁 ===== */
+  .edu-cta{
+    border:none;border-radius:14px;padding:14px 26px;font-size:16px;font-weight:800;
+    cursor:pointer;font-family:inherit;background:var(--gold);color:#3a2c12;
+    box-shadow:0 4px 0 #b3842c;letter-spacing:.5px;
+  }
+  .edu-cta:active{transform:translateY(2px);box-shadow:0 1px 0 #b3842c}
+
+  .edu-intro{text-align:center;margin-bottom:22px}
+  .edu-intro h2{font-size:24px;font-weight:900;color:var(--teal-deep)}
+  .edu-intro p{font-size:14px;color:#6b6253;margin-top:8px;line-height:1.7;max-width:640px;margin-left:auto;margin-right:auto}
+
+  .freq-block{
+    background:var(--teal-deep);border-radius:18px;padding:24px 22px;color:#fff;
+    box-shadow:0 6px 18px var(--shadow);margin-bottom:24px;
+  }
+  .freq-block h3{font-size:19px;margin-bottom:16px;letter-spacing:1px;text-align:center}
+  .freq-cards{display:flex;gap:16px;flex-wrap:wrap}
+  .freq-card{
+    flex:1;min-width:220px;background:rgba(255,255,255,.1);border-radius:14px;
+    padding:20px;text-align:center;border:1px solid rgba(255,255,255,.18);
+  }
+  .freq-card.hi{background:rgba(217,164,65,.22);border-color:var(--gold)}
+  .freq-card.hi2{background:rgba(198,107,70,.26);border-color:var(--terra)}
+  .freq-who{font-size:17px;font-weight:800;line-height:1.4}
+  .freq-who span{font-size:13px;font-weight:400;opacity:.85}
+  .freq-num{font-size:38px;font-weight:900;color:var(--gold);margin:10px 0 6px;letter-spacing:1px}
+  .freq-card.hi2 .freq-num{color:#f0b89e}
+  .freq-sub{font-size:13px;opacity:.9;line-height:1.6}
+  .freq-note{font-size:13px;margin-top:16px;line-height:1.8;opacity:.92;border-top:1px solid rgba(255,255,255,.18);padding-top:14px}
+
+  .edu-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+  @media(max-width:680px){.edu-cards{grid-template-columns:1fr}}
+  .edu-card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;box-shadow:0 3px 10px var(--shadow);
+  }
+  .edu-card .ec-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .edu-card .ec-ico{
+    width:42px;height:42px;border-radius:11px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:22px;background:#eef4f3;
+  }
+  .edu-card h4{font-size:18px;font-weight:800;color:var(--teal-deep)}
+  .edu-card .ec-sub{font-size:12px;color:#8a8270}
+  .edu-card .ec-row{margin-top:10px}
+  .edu-card .ec-row b{font-size:13px;color:var(--terra);display:block;margin-bottom:3px}
+  .edu-card .ec-row p{font-size:13.5px;color:#4a4434;line-height:1.7}
+
+  .prevent-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 3px 10px var(--shadow);margin-bottom:18px}
+  .prevent-block h3{font-size:18px;color:var(--teal-deep);margin-bottom:14px;text-align:center}
+  .prevent-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:680px){.prevent-grid{grid-template-columns:1fr}}
+  .prevent-item{display:flex;gap:11px;align-items:flex-start;background:#fbf9f3;border-radius:11px;padding:12px 14px}
+  .prevent-item .pi-ico{font-size:22px;line-height:1.2;flex:0 0 auto}
+  .prevent-item div b{font-size:14px;color:var(--ink);display:block;margin-bottom:2px}
+  .prevent-item div p{font-size:13px;color:#6b6253;line-height:1.6}
+
+  footer{margin-top:40px;text-align:center;font-size:12px;color:#8a8270;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="eyemark" viewBox="0 0 60 60" fill="none">
+        <ellipse cx="30" cy="30" rx="28" ry="18" fill="#3a7d7a"/>
+        <ellipse cx="30" cy="30" rx="28" ry="18" stroke="#27575a" stroke-width="2"/>
+        <circle cx="30" cy="30" r="11" fill="#fbf7ee"/>
+        <circle cx="30" cy="30" r="7" fill="#23303a"/>
+        <circle cx="33" cy="27" r="2.4" fill="#fff"/>
+        <path d="M14 30 Q30 18 46 30" stroke="#d9a441" stroke-width="2" fill="none" opacity=".6"/>
+      </svg>
+      <div>
+        <h1>視界猜謎</h1>
+        <p>從最模糊開始，老師逐步給提示，猜出原本的東西</p>
+      </div>
+    </div>
+    <div class="score-badge">
+      <div class="n" id="scoreNum">0</div>
+      <div class="l">SCORE</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="setup">① 上傳圖片</button>
+    <button class="tab" data-tab="play">② 開始猜謎</button>
+    <button class="tab" data-tab="edu">③ 護眼衛教</button>
+  </div>
+
+  <!-- SETUP -->
+  <section class="panel active" id="setup">
+
+    <div class="theme-block">
+      <div class="theme-head">
+        <h3>🎯 內建主題（免上傳，點一下即可玩）</h3>
+        <p>選擇主題後會自動載入圖片到下方清單，直接到「② 開始猜謎」。圖片為網路連結，使用時需連網。</p>
+      </div>
+      <div class="theme-row" id="themeRow"></div>
+    </div>
+
+    <div class="or-divider"><span>或自行上傳</span></div>
+
+    <div class="uploader" id="dropZone">
+      <div class="big">🖼️</div>
+      <h3>點此選擇，或拖曳圖片到這裡</h3>
+      <p>建議上傳約 10 張長輩熟悉的物品照片（水果、日用品、人物等）</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+    <div class="field">
+      <label>每題答對可得分數</label>
+      <input type="number" id="pointsPer" value="10" min="1" max="100">
+    </div>
+
+    <p class="hint">
+      💡 上傳後可為每張圖片填寫「答案名稱」（例如：蘋果、雨傘、時鐘）。<br>
+      每張圖都有 <b>5 個難度階段</b>：一開始最模糊（Lv.1 最難猜），老師每按一次「給提示」就清晰一級，像逐步揭曉一樣。<br>
+      進入猜謎後可按右上角 <b>全螢幕播放</b>，在大螢幕上直接操作下一題、給提示、公佈答案。
+    </p>
+
+    <div class="grid" id="thumbGrid"></div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="panel" id="play">
+    <div class="empty" id="playEmpty">
+      <div class="big">📷</div>
+      <p>還沒有圖片，請先到「① 上傳圖片」加入照片。</p>
+    </div>
+
+    <div id="playWrap" style="display:none">
+      <div class="dz-select">
+        <div class="dz-select-head">🎲 隨機出現的視力狀況（可取消不想用的）</div>
+        <div class="dz-chips" id="dzChips"></div>
+      </div>
+
+      <div class="start-row">
+        <button class="ctrl small" id="shuffleBtn" style="color:#fff">🔀 重新洗牌</button>
+        <button class="ctrl small" id="resetScoreBtn" style="color:#fff">歸零分數</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="stage-top">
+          <div class="qnum" id="qnum">第 1 題</div>
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="sc">得分 <span id="scoreInline">0</span></div>
+            <button class="fs-btn" id="fsBtn">⛶ 全螢幕播放</button>
+          </div>
+        </div>
+
+        <div class="canvas-box">
+          <div class="diff-info">
+            <div class="diff-dots" id="diffDots"></div>
+            <div class="diff-label" id="diffLabel">難度 Lv.1（最模糊）</div>
+          </div>
+          <img id="stageImg" src="" alt="線索圖">
+          <div class="vignette" id="vignette"></div>
+          <div class="disease-tag">
+            <span class="dot"></span>
+            <b id="diseaseName">白內障</b>
+            <span id="diseaseDesc"></span>
+          </div>
+
+          <div class="answer-overlay" id="answerOverlay">
+            <img id="answerImg" src="" alt="原圖">
+            <div class="nm" id="answerName">蘋果</div>
+            <div class="sub">原圖揭曉</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="ctrl small" id="prevBtn">‹ 上一題</button>
+          <button class="ctrl hint-btn" id="hintBtn">💡 給提示（變清楚）</button>
+          <button class="ctrl answer-btn" id="answerBtn">👁 公佈答案</button>
+          <button class="ctrl correct-btn" id="correctBtn">✓ 答對加分</button>
+          <button class="ctrl next-btn" id="nextBtn">下一題 ›</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        操作順序建議：<b>給提示</b>（畫面逐步變清楚）→ 學員猜中後按 <b>答對加分</b> 或 <b>公佈答案</b> → <b>下一題</b>。
+      </p>
+
+      <div style="text-align:center;margin-top:18px">
+        <button class="edu-cta" id="toEduBtn">🎓 玩完了？進入「護眼衛教」 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDU -->
+  <section class="panel" id="edu">
+    <div class="edu-intro">
+      <h2>👁 認識長輩常見的眼睛疾病</h2>
+      <p>剛才看到的模糊、變暗、扭曲，正是這些眼疾患者每天面對的視野。了解它們、及早檢查，就能守住「靈魂之窗」。</p>
+    </div>
+
+    <!-- 檢查頻率：重點區 -->
+    <div class="freq-block">
+      <h3>🗓 多久要檢查一次眼睛？</h3>
+      <div class="freq-cards">
+        <div class="freq-card hi">
+          <div class="freq-who">65 歲以上長者</div>
+          <div class="freq-num">每 1 年</div>
+          <div class="freq-sub">健康無症狀者，建議至少一年一次全面眼科檢查</div>
+        </div>
+        <div class="freq-card hi2">
+          <div class="freq-who">有慢性病的長者<br><span>（糖尿病、高血壓等）</span></div>
+          <div class="freq-num">每 6 個月</div>
+          <div class="freq-sub">糖尿病等慢性病會傷害視網膜血管，需更密集追蹤</div>
+        </div>
+      </div>
+      <p class="freq-note">
+        參考美國眼科醫學會（AAO）建議：40–64 歲健康者每 2 年一次；65 歲以上健康者每年一次；糖尿病患者每半年一次。<br>
+        若出現視力模糊、視野缺角、看東西扭曲、眼睛脹痛等狀況，<b>不要等</b>，應儘快就醫，不必拘泥於上述間隔。
+      </p>
+    </div>
+
+    <!-- 四大眼疾衛教 -->
+    <div class="edu-cards" id="eduCards"></div>
+
+    <!-- 日常預防 -->
+    <div class="prevent-block">
+      <h3>🛡 日常護眼，這樣預防</h3>
+      <div class="prevent-grid" id="preventGrid"></div>
+    </div>
+
+    <p class="hint" style="text-align:center">
+      本頁為健康衛教資訊，不能取代醫師診斷。長輩若有眼睛不適，請至眼科由專業醫師評估。
+    </p>
+  </section>
+
+  <footer>設計者：愛迪樂　鍾孟修　職能治療師</footer>
+</div>
+
+<div class="award" id="award">
+  <div class="award-card">
+    <div class="big">🎉</div>
+    <h2 id="awardText">答對了！</h2>
+    <p id="awardPts">+10 分</p>
+  </div>
+</div>
+
+<script>
+/* ====== 眼疾濾鏡（每種都依「難度等級」回傳對應強度）======
+   level: 1=最模糊最難  →  5=最清楚（已給很多提示）
+*/
+const DISEASES = [
+  {key:'cataract', name:'白內障', desc:'霧白、泛黃、對比下降',
+    style:l=>({
+      filter:`blur(${(6-l)*2.2}px) brightness(${1.05+(6-l)*0.05}) contrast(${0.55+l*0.09}) sepia(${(6-l)*0.09}) saturate(${0.5+l*0.1})`,
+      vignette:`radial-gradient(circle, rgba(255,250,230,${0.10+(6-l)*0.06}), rgba(255,248,225,${0.18+(6-l)*0.07}))`
+    })},
+  {key:'glaucoma', name:'青光眼', desc:'隧道視野、周邊變暗',
+    style:l=>{const r=4+l*7; return {   // Lv1 露出半徑很小(約11%)，逐級放大
+      filter:`blur(${(6-l)*1.4}px) contrast(.92) brightness(.95)`,
+      vignette:`radial-gradient(circle at 50% 50%, transparent ${r}%, rgba(4,4,6,.78) ${r+9}%, rgba(0,0,0,.99) ${r+20}%)`
+    }}},
+  {key:'amd', name:'黃斑部病變', desc:'視野中心空白',
+    style:l=>{const hole=70-l*11; return {   // Lv1 中央空白半徑約59%，幾乎遮住主體
+      filter:`blur(${(6-l)*1.5}px) contrast(.93) brightness(1.02)`,
+      vignette:`radial-gradient(circle at 50% 50%, rgba(120,110,94,.99) 0%, rgba(120,110,94,.97) ${hole*0.55}%, rgba(120,110,94,.6) ${hole*0.8}%, transparent ${hole}%)`
+    }}},
+  {key:'retina', name:'視網膜病變', desc:'中央暗影、扭曲',
+    style:l=>{const dark=0.93-(l-1)*0.18; const clr=(l-1)*7; return {  // Lv1 大片暗影幾乎全遮，僅邊緣透光
+      filter:`blur(${(6-l)*2.6}px) contrast(${0.55+l*0.08}) saturate(${0.42+l*0.1}) brightness(${0.82+l*0.04})`,
+      vignette:`radial-gradient(circle at 50% 48%, rgba(16,10,6,${dark}) 0%, rgba(16,10,6,${dark*0.92}) ${clr+8}%, rgba(16,10,6,${dark*0.6}) ${clr+22}%, transparent ${clr+40}%)`
+    }}},
+];
+
+let images=[];   // {url,name}
+let order=[];
+let pos=0;
+let level=1;     // 目前難度 1~5
+let dz=0;        // 目前眼疾 index
+let score=0;
+let enabled=DISEASES.map(()=>true);  // 預設全部勾選
+let qDisease=[];  // 每一題(依order位置)固定分配的眼疾index
+const MAX=5;
+const ptsInput=document.getElementById('pointsPer');
+
+/* ====== 內建主題 ====== */
+const THEMES=[
+  {id:'animals', icon:'🦁', name:'動物 10 種', sub:'獅子、大象、老虎…',
+   items:[
+    {name:'獅子', url:'https://upload.wikimedia.org/wikipedia/commons/7/73/Lion_waiting_in_Namibia.jpg'},
+    {name:'大象', url:'https://upload.wikimedia.org/wikipedia/commons/3/37/African_Bush_Elephant.jpg'},
+    {name:'老虎', url:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/P.t.altaica_Tomak_Male.jpg/1280px-P.t.altaica_Tomak_Male.jpg'},
+    {name:'熊貓', url:'https://upload.wikimedia.org/wikipedia/commons/3/3c/Giant_Panda_at_Singapore_River_Safari.jpg'},
+    {name:'長頸鹿', url:'https://upload.wikimedia.org/wikipedia/commons/9/9e/Giraffe_Mikumi_National_Park.jpg'},
+    {name:'企鵝', url:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Chinstrap_Penguin.jpg/960px-Chinstrap_Penguin.jpg'},
+    {name:'貓頭鷹', url:'https://upload.wikimedia.org/wikipedia/commons/1/18/Strix_aluco_aluco.jpg'},
+    {name:'海豚', url:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Tursiops_truncatus_01.jpg/1280px-Tursiops_truncatus_01.jpg'},
+    {name:'狐狸', url:'https://upload.wikimedia.org/wikipedia/commons/0/03/Vulpes_vulpes_laying_in_snow.jpg'},
+    {name:'斑馬', url:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Plains_Zebra_Equus_quagga.jpg/250px-Plains_Zebra_Equus_quagga.jpg'},
+   ]},
+  {id:'food_tw', icon:'🍢', name:'台灣小吃 10 種', sub:'珍奶、刈包、蚵仔煎…',
+   items:[
+    {name:'珍珠奶茶', url:'https://www.comebuy2002.com.tw/upload/catalog_m/ALL_catalog_products_22I14_V3pPa1ozH6.png'},
+    {name:'刈包', url:'https://d3l76hx23vw40a.cloudfront.net/recipe/whk104-062b.jpg'},
+    {name:'蚵仔煎', url:'https://d3l76hx23vw40a.cloudfront.net/recipe/gy67-008.jpg'},
+    {name:'滷肉飯', url:'https://d3l76hx23vw40a.cloudfront.net/recipe/yqn41-006.jpg'},
+    {name:'臭豆腐', url:'https://tokyo-kitchen.icook.network/uploads/recipe/cover/343060/c3ca7ea81315f49c.jpg'},
+    {name:'鳳梨酥', url:'https://cdn-general.cybassets.com/media/W1siZiIsIjMwNDQyL3Byb2R1Y3RzLzUwMzU2OTgyLzE3MjkwNTU5NDVfMzdjZDk4MDZlMTIyYTk4N2M1M2IuanBlZyJdLFsicCIsInRodW1iIiwiNjAweDYwMCJdXQ.jpeg?sha=b38800b78e3c8a6e'},
+    {name:'肉圓', url:'https://tokyo-kitchen.icook.network/uploads/recipe/cover/193513/4f4604bd32819a5a.jpg'},
+    {name:'大腸包小腸', url:'https://d3l76hx23vw40a.cloudfront.net/recipe/gy67-018a.jpg'},
+    {name:'芋圓', url:'https://tokyo-kitchen.icook.network/uploads/recipe/cover/447219/8dcb897ec7ef71b1.jpg'},
+    {name:'胡椒餅', url:'https://d3l76hx23vw40a.cloudfront.net/recipe/aa010-069.jpg'},
+   ]},
+];
+
+function renderThemes(){
+  const row=document.getElementById('themeRow');row.innerHTML='';
+  THEMES.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='theme-card';
+    b.innerHTML=`<span class="ico">${t.icon}</span><span class="tx"><b>${t.name}</b><span>${t.sub}</span></span>`;
+    b.onclick=()=>loadTheme(t);
+    row.appendChild(b);
+  });
+}
+function loadTheme(t){
+  const fresh=t.items.map(it=>({url:it.url, name:it.name}));
+  if(images.length>0 && !confirm('要清除目前清單，改用「'+t.name+'」主題嗎？')){return;}
+  images=fresh;
+  order=[];
+  qDisease=[];
+  renderThumbs();
+  // 切到猜謎分頁
+  document.querySelector('.tab[data-tab="play"]').click();
+}
+
+/* ====== 衛教內容 ====== */
+const EDU_DISEASES=[
+  {icon:'🌫', name:'白內障', sub:'水晶體混濁、霧白泛黃',
+    symptom:'視力像隔著毛玻璃、顏色變黃變暗、畏光、夜間看不清、常要換眼鏡度數。',
+    prevent:'外出戴太陽眼鏡與帽子擋紫外線、控制血糖、戒菸、均衡飲食（深綠蔬菜）。',
+    treat:'初期可配鏡矯正；影響生活時以手術置換人工水晶體，是相當成熟安全的治療。'},
+  {icon:'🕳', name:'青光眼', sub:'眼壓高、視神經受損',
+    symptom:'慢性型早期幾乎無感，視野從周邊慢慢缺損（像隧道）；急性型會突然眼痛、頭痛、噁心、視力驟降。',
+    prevent:'定期量眼壓、有家族史者更要篩檢；避免長時間黑暗中滑手機；遵醫囑點藥控制眼壓。',
+    treat:'視神經損傷無法回復，但可用藥物、雷射或手術控制眼壓、延緩惡化，及早發現最關鍵。'},
+  {icon:'⬛', name:'黃斑部病變', sub:'視野中心模糊空白',
+    symptom:'看東西正中央一團模糊或扭曲、直線變彎、中心出現黑影，周邊視力多半還在。',
+    prevent:'戒菸、控制三高、護眼防紫外線、多攝取葉黃素／深色蔬果與富含 Omega-3 的魚類。',
+    treat:'濕性型可眼內注射藥物控制；可用「阿姆斯勒方格表」在家自我監測，發現變化儘快就醫。'},
+  {icon:'🩸', name:'視網膜病變', sub:'多與糖尿病相關',
+    symptom:'飛蚊增多、視力模糊、視野出現黑塊或暗影，嚴重時可能視網膜出血、剝離而失明。',
+    prevent:'嚴格控制血糖、血壓、血脂；糖尿病患每半年做一次眼底檢查，這是最有效的把關。',
+    treat:'依嚴重度採雷射、眼內注射或手術；早期發現、控制好慢性病可大幅降低失明風險。'},
+];
+const EDU_PREVENT=[
+  {ico:'🕶', t:'防紫外線', d:'外出戴抗UV太陽眼鏡與寬帽，減少白內障、黃斑部傷害。'},
+  {ico:'🩺', t:'控制三高', d:'血糖、血壓、血脂穩定，是保護視網膜血管的根本。'},
+  {ico:'🚭', t:'戒菸', d:'吸菸會增加白內障與黃斑部病變風險，戒菸護眼。'},
+  {ico:'🥬', t:'吃對食物', d:'深綠與橘黃蔬果（葉黃素）、深海魚（Omega-3）顧眼睛。'},
+  {ico:'📱', t:'用眼休息', d:'看近用眼每30分鐘休息、看遠放鬆，光線要充足。'},
+  {ico:'🗓', t:'定期檢查', d:'依年齡與健康狀況固定回診，眼疾早發現早治療。'},
+];
+function renderEdu(){
+  const c=document.getElementById('eduCards');c.innerHTML='';
+  EDU_DISEASES.forEach(d=>{
+    const el=document.createElement('div');el.className='edu-card';
+    el.innerHTML=`
+      <div class="ec-top">
+        <div class="ec-ico">${d.icon}</div>
+        <div><h4>${d.name}</h4><div class="ec-sub">${d.sub}</div></div>
+      </div>
+      <div class="ec-row"><b>會出現的狀況</b><p>${d.symptom}</p></div>
+      <div class="ec-row"><b>如何預防</b><p>${d.prevent}</p></div>
+      <div class="ec-row"><b>如何處理</b><p>${d.treat}</p></div>`;
+    c.appendChild(el);
+  });
+  const g=document.getElementById('preventGrid');g.innerHTML='';
+  EDU_PREVENT.forEach(p=>{
+    const el=document.createElement('div');el.className='prevent-item';
+    el.innerHTML=`<span class="pi-ico">${p.ico}</span><div><b>${p.t}</b><p>${p.d}</p></div>`;
+    g.appendChild(el);
+  });
+}
+
+/* Tabs */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+    if(t.dataset.tab==='play') refreshPlay();
+    if(t.dataset.tab==='edu') renderEdu();
+  };
+});
+
+/* 上傳 */
+const fileInput=document.getElementById('fileInput');
+const dropZone=document.getElementById('dropZone');
+dropZone.onclick=()=>fileInput.click();
+fileInput.onchange=e=>addFiles(e.target.files);
+['dragover','dragenter'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.remove('drag')}));
+dropZone.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+
+function addFiles(list){
+  [...list].forEach(f=>{
+    if(!f.type.startsWith('image/'))return;
+    const r=new FileReader();
+    r.onload=ev=>{images.push({url:ev.target.result,name:f.name.replace(/\.[^.]+$/,'')});renderThumbs();};
+    r.readAsDataURL(f);
+  });
+}
+function renderThumbs(){
+  const g=document.getElementById('thumbGrid');g.innerHTML='';
+  images.forEach((im,i)=>{
+    const d=document.createElement('div');d.className='thumb';
+    d.innerHTML=`<button class="del" title="刪除">✕</button><img src="${im.url}"><div class="meta"><input value="${im.name.replace(/"/g,'&quot;')}" placeholder="答案名稱"></div>`;
+    d.querySelector('.del').onclick=()=>{images.splice(i,1);renderThumbs()};
+    d.querySelector('input').oninput=e=>images[i].name=e.target.value;
+    g.appendChild(d);
+  });
+}
+
+/* 遊戲 */
+function enabledList(){
+  const arr=DISEASES.map((_,i)=>i).filter(i=>enabled[i]);
+  return arr.length?arr:DISEASES.map((_,i)=>i); // 全取消時保底用全部
+}
+function assignDiseases(){
+  // 為每一題(依order長度)隨機指定一種已啟用的眼疾；盡量平均分配
+  const pool=enabledList();
+  qDisease=order.map(()=>0);
+  let bag=[];
+  for(let i=0;i<order.length;i++){
+    if(bag.length===0){ bag=[...pool]; for(let j=bag.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[bag[j],bag[k]]=[bag[k],bag[j]];} }
+    qDisease[i]=bag.pop();
+  }
+}
+function buildOrder(){
+  order=images.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  pos=0;
+  assignDiseases();
+}
+function renderDzChips(){
+  const row=document.getElementById('dzChips');row.innerHTML='';
+  DISEASES.forEach((d,i)=>{
+    const c=document.createElement('button');
+    c.className='dz-chip'+(enabled[i]?' on':'');
+    c.innerHTML=`<span class="box">${enabled[i]?'✓':''}</span>${d.name}`;
+    c.onclick=()=>{
+      enabled[i]=!enabled[i];
+      if(enabled.every(x=>!x)) enabled[i]=true; // 不允許全部取消
+      renderDzChips();
+      assignDiseases();   // 重新分配
+      showQuestion();
+    };
+    row.appendChild(c);
+  });
+}
+function refreshPlay(){
+  const has=images.length>0;
+  document.getElementById('playEmpty').style.display=has?'none':'block';
+  document.getElementById('playWrap').style.display=has?'block':'none';
+  if(!has)return;
+  renderDzChips();
+  if(order.length!==images.length)buildOrder();
+  if(qDisease.length!==order.length)assignDiseases();
+  showQuestion();
+}
+function showQuestion(){
+  const idx=order[pos];
+  const im=images[idx];
+  level=1;                       // 每題從最難開始
+  dz=qDisease[pos];              // 依勾選範圍隨機分配的眼疾
+  const img=document.getElementById('stageImg');
+  // 先把圖藏起來、關閉濾鏡動畫，避免換題瞬間閃出清晰原圖
+  img.style.transition='none';
+  img.style.visibility='hidden';
+  document.getElementById('answerImg').src=im.url;
+  document.getElementById('answerName').textContent=im.name||'（未命名）';
+  document.getElementById('qnum').textContent='第 '+(pos+1)+' 題 ／ 共 '+images.length+' 題';
+  document.getElementById('answerOverlay').classList.remove('show');
+  apply();                       // 套上 Lv.1 濾鏡（此時圖還是隱藏的）
+  // 載入新圖，等確定畫好且濾鏡已生效後才顯示
+  const reveal=()=>{
+    requestAnimationFrame(()=>{
+      img.style.visibility='visible';
+      // 下一幀再恢復 transition，讓之後「給提示」仍有平滑變化
+      requestAnimationFrame(()=>{img.style.transition='filter .5s ease';});
+    });
+  };
+  img.onload=reveal;
+  img.onerror=reveal;
+  img.src=im.url;
+  if(img.complete && img.naturalWidth>0){reveal();}  // 已快取的圖也要處理
+}
+function apply(){
+  const d=DISEASES[dz];
+  const s=d.style(level);
+  const img=document.getElementById('stageImg');
+  // 在「換題」期間(transition已關閉)套用不會有動畫；提示時transition開啟才有平滑過渡
+  img.style.filter=s.filter;
+  document.getElementById('vignette').style.background=s.vignette;
+  document.getElementById('diseaseName').textContent=d.name;
+  document.getElementById('diseaseDesc').textContent=d.desc;
+  // 難度指示
+  const dots=document.getElementById('diffDots');dots.innerHTML='';
+  for(let i=1;i<=MAX;i++){const s2=document.createElement('span');if(i<=level)s2.className='on';dots.appendChild(s2);}
+  const labels={1:'Lv.1（最模糊・最難）',2:'Lv.2',3:'Lv.3',4:'Lv.4',5:'Lv.5（最清楚）'};
+  document.getElementById('diffLabel').textContent='難度 '+labels[level];
+  document.getElementById('hintBtn').disabled = level>=MAX;
+  document.getElementById('hintBtn').textContent = level>=MAX ? '已最清楚' : '💡 給提示（變清楚）';
+}
+
+/* 控制 */
+document.getElementById('hintBtn').onclick=()=>{if(level<MAX){level++;apply();}};
+document.getElementById('answerBtn').onclick=()=>{
+  document.getElementById('answerOverlay').classList.toggle('show');
+};
+document.getElementById('correctBtn').onclick=()=>{
+  const pts=Math.max(1,parseInt(ptsInput.value)||10);
+  score+=pts;updateScore();showAward(pts);
+};
+document.getElementById('nextBtn').onclick=()=>{pos=(pos+1)%images.length;showQuestion();};
+document.getElementById('prevBtn').onclick=()=>{pos=(pos-1+images.length)%images.length;showQuestion();};
+document.getElementById('shuffleBtn').onclick=()=>{buildOrder();showQuestion();};
+document.getElementById('resetScoreBtn').onclick=()=>{score=0;updateScore();};
+
+function updateScore(){
+  document.getElementById('scoreNum').textContent=score;
+  document.getElementById('scoreInline').textContent=score;
+}
+function showAward(pts){
+  const a=document.getElementById('award');
+  document.getElementById('awardPts').textContent='+'+pts+' 分';
+  a.classList.add('show');
+  setTimeout(()=>a.classList.remove('show'),1000);
+}
+
+/* 全螢幕 */
+const stage=document.getElementById('stage');
+const fsBtn=document.getElementById('fsBtn');
+fsBtn.onclick=()=>{
+  if(!document.fullscreenElement){stage.requestFullscreen?.();}
+  else{document.exitFullscreen?.();}
+};
+document.addEventListener('fullscreenchange',()=>{
+  fsBtn.textContent=document.fullscreenElement?'⛶ 結束全螢幕':'⛶ 全螢幕播放';
+});
+
+/* 鍵盤快捷：→下一題 ←上一題 空白鍵給提示 Enter公佈答案 */
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('play').classList.contains('active')===false && !document.fullscreenElement)return;
+  if(images.length===0)return;
+  if(e.key==='ArrowRight'){document.getElementById('nextBtn').click();}
+  else if(e.key==='ArrowLeft'){document.getElementById('prevBtn').click();}
+  else if(e.key===' '){e.preventDefault();document.getElementById('hintBtn').click();}
+  else if(e.key==='Enter'){document.getElementById('answerBtn').click();}
+});
+
+renderThemes();
+renderEdu();
+document.getElementById('toEduBtn').onclick=()=>{document.querySelector('.tab[data-tab="edu"]').click();window.scrollTo({top:0,behavior:'smooth'});};
+</script>
+</body>
+</html>
